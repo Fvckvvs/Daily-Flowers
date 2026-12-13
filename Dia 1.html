@@ -1,0 +1,729 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Para Luu ✨</title>
+  <style>
+    * {
+      margin: 0;
+      padding: 0;
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+      user-select: none;
+    }
+
+    html, body {
+      width: 100vw;
+      height: 100vh;
+      overflow: hidden;
+      background: #050814;
+      font-family: 'Georgia', 'Times New Roman', serif;
+      touch-action: none;
+    }
+
+    canvas {
+      display: block;
+      width: 100vw;
+      height: 100vh;
+    }
+
+    /* Indicador sutil inferior */
+    #hint {
+      position: fixed;
+      bottom: 24px;
+      left: 50%;
+      transform: translateX(-50%);
+      color: rgba(195, 215, 255, 0.55);
+      font-size: 13px;
+      letter-spacing: 1.5px;
+      text-transform: uppercase;
+      pointer-events: none;
+      text-align: center;
+      width: 90%;
+      animation: pulseHint 3.5s ease-in-out infinite;
+      text-shadow: 0 0 12px rgba(120, 170, 255, 0.4);
+      font-family: system-ui, -apple-system, sans-serif;
+    }
+
+    @keyframes pulseHint {
+      0%, 100% { opacity: 0.35; transform: translateX(-50%) translateY(0px); }
+      50% { opacity: 0.85; transform: translateX(-50%) translateY(-3px); }
+    }
+
+    /* Tarjeta flotante Glassmorphism para el mensaje */
+    #message-overlay {
+      position: fixed;
+      inset: 0;
+      background: rgba(3, 6, 18, 0.55);
+      backdrop-filter: blur(6px);
+      -webkit-backdrop-filter: blur(6px);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 24px;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.45s cubic-bezier(0.22, 1, 0.36, 1);
+      z-index: 20;
+    }
+
+    #message-overlay.active {
+      opacity: 1;
+      pointer-events: auto;
+    }
+
+    #message-card {
+      position: relative;
+      max-width: 340px;
+      width: 100%;
+      background: linear-gradient(145deg, rgba(20, 30, 62, 0.78), rgba(12, 16, 36, 0.88));
+      border: 1px solid rgba(155, 190, 255, 0.28);
+      border-radius: 22px;
+      padding: 30px 26px 28px;
+      box-shadow:
+        0 20px 50px rgba(0, 0, 0, 0.65),
+        inset 0 0 24px rgba(130, 170, 255, 0.12);
+      text-align: center;
+      transform: translateY(18px) scale(0.95);
+      transition: transform 0.45s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    #message-overlay.active #message-card {
+      transform: translateY(0) scale(1);
+    }
+
+    .card-badge {
+      display: inline-block;
+      font-family: system-ui, -apple-system, sans-serif;
+      font-size: 11px;
+      letter-spacing: 2px;
+      text-transform: uppercase;
+      color: #9ec5ff;
+      background: rgba(110, 160, 255, 0.14);
+      border: 1px solid rgba(140, 185, 255, 0.25);
+      padding: 4px 12px;
+      border-radius: 999px;
+      margin-bottom: 16px;
+    }
+
+    .card-divider {
+      width: 40px;
+      height: 1px;
+      background: linear-gradient(90deg, transparent, rgba(180, 205, 255, 0.6), transparent);
+      margin: 0 auto 18px;
+    }
+
+    #card-text {
+      color: #eef4ff;
+      font-size: 18px;
+      line-height: 1.6;
+      font-style: italic;
+      font-weight: 400;
+      text-shadow: 0 2px 10px rgba(0, 0, 0, 0.4);
+      margin-bottom: 22px;
+    }
+
+    #close-btn {
+      background: rgba(145, 180, 255, 0.15);
+      border: 1px solid rgba(165, 195, 255, 0.3);
+      color: #d6e6ff;
+      font-family: system-ui, -apple-system, sans-serif;
+      font-size: 12px;
+      letter-spacing: 1.2px;
+      text-transform: uppercase;
+      padding: 8px 20px;
+      border-radius: 999px;
+      cursor: pointer;
+      transition: all 0.25s ease;
+    }
+
+    #close-btn:active {
+      transform: scale(0.95);
+      background: rgba(145, 180, 255, 0.3);
+    }
+  </style>
+</head>
+<body>
+  <canvas id="scene"></canvas>
+  <div id="hint">Toca el tulipán ✨</div>
+
+  <div id="message-overlay">
+    <div id="message-card">
+      <div class="card-badge" id="card-date">Día 1</div>
+      <div class="card-divider"></div>
+      <p id="card-text">"Dicen que las cosas bonitas toman tiempo en florecer."</p>
+      <button id="close-btn">Cerrar</button>
+    </div>
+  </div>
+
+  <script>
+    const canvas = document.getElementById('scene');
+    const ctx = canvas.getContext('2d');
+    const overlay = document.getElementById('message-overlay');
+    const cardDate = document.getElementById('card-date');
+    const cardText = document.getElementById('card-text');
+    const closeBtn = document.getElementById('close-btn');
+    const hint = document.getElementById('hint');
+
+    let width = 0;
+    let height = 0;
+    let dpr = 1;
+    let time = 0;
+    let bloomProgress = 0; // Animación inicial de florecimiento
+
+    // DATOS DE LOS TULIPANES (Cada día iremos agregando uno aquí)
+    // Posiciones diseñadas pensando en el ramo completo de 12 tulipanes
+    const tulipsData = [
+      {
+        day: 1,
+        date: "Día 1",
+        message: "Dicen que las cosas bonitas toman tiempo en florecer.",
+        // Coordenadas relativas al centro del ramo (xOffset, yOffset desde el punto de atadura)
+        angle: -0.04,       // Leve inclinación natural
+        stemLength: 0.33,   // Proporción respecto a altura
+        scale: 1.0,
+        palette: {
+          core: '#3b82f6',      // Azul zafiro intenso
+          mid: '#60a5fa',       // Azul cielo luminoso
+          tip: '#dbeafe',       // Borde blanco-celeste brillante
+          glow: 'rgba(96, 165, 250, 0.65)'
+        },
+        phase: 0
+      }
+    ];
+
+    // Partículas ambientales (luciérnagas y polvo estelar)
+    const fireflies = [];
+    const stars = [];
+    const touchSparks = [];
+
+    function initEnvironment() {
+      stars.length = 0;
+      for (let i = 0; i < 85; i++) {
+        stars.push({
+          x: Math.random(),
+          y: Math.random() * 0.75,
+          r: Math.random() * 1.4 + 0.3,
+          alpha: Math.random() * 0.7 + 0.2,
+          twinkleSpeed: Math.random() * 0.02 + 0.008,
+          phase: Math.random() * Math.PI * 2
+        });
+      }
+
+      fireflies.length = 0;
+      for (let i = 0; i < 28; i++) {
+        fireflies.push({
+          x: Math.random() * width,
+          y: Math.random() * height,
+          vx: (Math.random() - 0.5) * 0.35,
+          vy: -Math.random() * 0.35 - 0.1,
+          r: Math.random() * 2.2 + 1.0,
+          hue: Math.random() > 0.35 ? 215 : 270, // Azul y morado suave
+          phase: Math.random() * Math.PI * 2
+        });
+      }
+    }
+
+    function resize() {
+      dpr = Math.min(window.devicePixelRatio || 1, 2);
+      width = window.innerWidth;
+      height = window.innerHeight;
+      canvas.width = width * dpr;
+      canvas.height = height * dpr;
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      if (fireflies.length === 0) initEnvironment();
+    }
+
+    window.addEventListener('resize', resize);
+    resize();
+
+    // Dibujo del fondo nocturno mágico
+    function drawBackground() {
+      const bgGrad = ctx.createRadialGradient(
+        width * 0.5, height * 0.42, 10,
+        width * 0.5, height * 0.5, Math.max(width, height) * 0.85
+      );
+      bgGrad.addColorStop(0, '#0f1b3d');
+      bgGrad.addColorStop(0.45, '#080e24');
+      bgGrad.addColorStop(1, '#03050d');
+      ctx.fillStyle = bgGrad;
+      ctx.fillRect(0, 0, width, height);
+
+      // Halo lunar suave detrás del ramo
+      const moonHalo = ctx.createRadialGradient(
+        width * 0.5, height * 0.43, 5,
+        width * 0.5, height * 0.43, Math.min(width, height) * 0.42
+      );
+      moonHalo.addColorStop(0, 'rgba(95, 145, 255, 0.14)');
+      moonHalo.addColorStop(0.5, 'rgba(130, 90, 230, 0.06)');
+      moonHalo.addColorStop(1, 'rgba(5, 8, 20, 0)');
+      ctx.fillStyle = moonHalo;
+      ctx.fillRect(0, 0, width, height);
+
+      // Estrellas
+      for (const s of stars) {
+        const twinkle = 0.5 + 0.5 * Math.sin(time * s.twinkleSpeed * 60 + s.phase);
+        ctx.beginPath();
+        ctx.arc(s.x * width, s.y * height, s.r, 0, Math.PI * 2);
+        ctx.fillStyle = `rgba(215, 230, 255, ${s.alpha * twinkle})`;
+        ctx.fill();
+      }
+    }
+
+    // Dibuja una hoja elegante del tulipán
+    function drawLeaf(baseX, baseY, tipX, tipY, ctrlX, ctrlY, widthLeaf, alpha) {
+      ctx.save();
+      ctx.globalAlpha = alpha;
+      const grad = ctx.createLinearGradient(baseX, baseY, tipX, tipY);
+      grad.addColorStop(0, '#09242e');
+      grad.addColorStop(0.6, '#114b5f');
+      grad.addColorStop(1, '#1e788c');
+
+      ctx.beginPath();
+      ctx.moveTo(baseX, baseY);
+      ctx.quadraticCurveTo(ctrlX - widthLeaf, ctrlY, tipX, tipY);
+      ctx.quadraticCurveTo(ctrlX + widthLeaf * 0.4, ctrlY + 10, baseX, baseY);
+      ctx.fillStyle = grad;
+      ctx.fill();
+
+      // Brillo sutil en el borde de la hoja
+      ctx.strokeStyle = 'rgba(130, 220, 240, 0.22)';
+      ctx.lineWidth = 1;
+      ctx.stroke();
+      ctx.restore();
+    }
+
+    // Dibuja la cabeza orgánica del tulipán bioluminiscente
+    function drawTulipHead(x, y, angle, scale, palette, bloom, pulse) {
+      ctx.save();
+      ctx.translate(x, y);
+      ctx.rotate(angle);
+      ctx.scale(scale * bloom, scale * bloom);
+
+      // Aura bioluminiscente exterior
+      ctx.save();
+      ctx.globalCompositeOperation = 'lighter';
+      const aura = ctx.createRadialGradient(0, -18, 2, 0, -18, 46 + pulse * 8);
+      aura.addColorStop(0, palette.glow);
+      aura.addColorStop(0.6, 'rgba(120, 140, 255, 0.14)');
+      aura.addColorStop(1, 'rgba(0, 0, 0, 0)');
+      ctx.fillStyle = aura;
+      ctx.beginPath();
+      ctx.arc(0, -18, 54, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.restore();
+
+      const h = 44; // Altura base de la flor
+      const w = 22; // Ancho base
+
+      // Pétalo trasero central
+      const backGrad = ctx.createLinearGradient(0, 5, 0, -h - 4);
+      backGrad.addColorStop(0, palette.core);
+      backGrad.addColorStop(0.7, palette.mid);
+      backGrad.addColorStop(1, palette.tip);
+
+      ctx.beginPath();
+      ctx.moveTo(0, 4);
+      ctx.bezierCurveTo(-w * 0.9, -h * 0.3, -w * 0.7, -h * 0.95, 0, -h - 3);
+      ctx.bezierCurveTo(w * 0.7, -h * 0.95, w * 0.9, -h * 0.3, 0, 4);
+      ctx.fillStyle = backGrad;
+      ctx.fill();
+
+      // Pétalo lateral izquierdo
+      const leftGrad = ctx.createLinearGradient(-w, 0, 2, -h);
+      leftGrad.addColorStop(0, '#1e3a8a');
+      leftGrad.addColorStop(0.55, palette.core);
+      leftGrad.addColorStop(0.9, palette.mid);
+      leftGrad.addColorStop(1, palette.tip);
+
+      ctx.beginPath();
+      ctx.moveTo(-2, 5);
+      ctx.bezierCurveTo(-w * 1.35, -h * 0.15, -w * 1.25, -h * 0.82, -w * 0.25, -h * 0.96);
+      ctx.bezierCurveTo(-w * 0.05, -h * 0.65, 2, -h * 0.25, -2, 5);
+      ctx.fillStyle = leftGrad;
+      ctx.fill();
+      ctx.strokeStyle = 'rgba(219, 234, 254, 0.38)';
+      ctx.lineWidth = 0.9;
+      ctx.stroke();
+
+      // Pétalo lateral derecho
+      const rightGrad = ctx.createLinearGradient(w, 0, -2, -h);
+      rightGrad.addColorStop(0, '#1e3a8a');
+      rightGrad.addColorStop(0.55, palette.core);
+      rightGrad.addColorStop(0.9, palette.mid);
+      rightGrad.addColorStop(1, palette.tip);
+
+      ctx.beginPath();
+      ctx.moveTo(2, 5);
+      ctx.bezierCurveTo(w * 1.35, -h * 0.15, w * 1.25, -h * 0.82, w * 0.25, -h * 0.96);
+      ctx.bezierCurveTo(w * 0.05, -h * 0.65, -2, -h * 0.25, 2, 5);
+      ctx.fillStyle = rightGrad;
+      ctx.fill();
+      ctx.strokeStyle = 'rgba(219, 234, 254, 0.38)';
+      ctx.lineWidth = 0.9;
+      ctx.stroke();
+
+      // Pétalo frontal abrazando el centro
+      const frontGrad = ctx.createLinearGradient(0, 6, 0, -h * 0.92);
+      frontGrad.addColorStop(0, '#172554');
+      frontGrad.addColorStop(0.45, palette.core);
+      frontGrad.addColorStop(0.85, palette.mid);
+      frontGrad.addColorStop(1, '#ffffff');
+
+      ctx.beginPath();
+      ctx.moveTo(0, 6);
+      ctx.bezierCurveTo(-w * 0.95, -h * 0.1, -w * 0.82, -h * 0.78, 0, -h * 0.94);
+      ctx.bezierCurveTo(w * 0.82, -h * 0.78, w * 0.95, -h * 0.1, 0, 6);
+      ctx.fillStyle = frontGrad;
+      ctx.fill();
+      ctx.strokeStyle = 'rgba(235, 245, 255, 0.5)';
+      ctx.lineWidth = 1;
+      ctx.stroke();
+
+      // Punto de rocío luminoso invitando al toque
+      ctx.save();
+      ctx.globalCompositeOperation = 'lighter';
+      const dewAlpha = 0.45 + 0.45 * pulse;
+      ctx.beginPath();
+      ctx.arc(0, -h * 0.52, 2.2 + pulse * 1.1, 0, Math.PI * 2);
+      ctx.fillStyle = `rgba(225, 242, 255, ${dewAlpha})`;
+      ctx.fill();
+      ctx.restore();
+
+      ctx.restore();
+    }
+
+    // Dibuja el envoltorio sutil del ramo, el lazo y la etiqueta "Para Luu"
+    function drawBouquetWrap(knotX, knotY, sway) {
+      ctx.save();
+
+      // Cono translúcido de papel de seda nocturno detrás/debajo del ramo
+      const topY = knotY - Math.min(height * 0.16, 115);
+      const bottomY = knotY + Math.min(height * 0.13, 95);
+      const topHalfW = Math.min(width * 0.22, 92);
+      const botHalfW = 18;
+
+      const wrapGrad = ctx.createLinearGradient(knotX, topY, knotX, bottomY);
+      wrapGrad.addColorStop(0, 'rgba(130, 165, 240, 0.06)');
+      wrapGrad.addColorStop(0.55, 'rgba(95, 130, 215, 0.14)');
+      wrapGrad.addColorStop(1, 'rgba(65, 95, 175, 0.22)');
+
+      // Pliegue trasero del papel
+      ctx.beginPath();
+      ctx.moveTo(knotX - topHalfW + sway * 0.5, topY);
+      ctx.lineTo(knotX, topY - 18 + sway * 0.4);
+      ctx.lineTo(knotX + topHalfW + sway * 0.5, topY);
+      ctx.lineTo(knotX + botHalfW, bottomY);
+      ctx.lineTo(knotX - botHalfW, bottomY);
+      ctx.closePath();
+      ctx.fillStyle = wrapGrad;
+      ctx.fill();
+      ctx.strokeStyle = 'rgba(175, 205, 255, 0.22)';
+      ctx.lineWidth = 1;
+      ctx.stroke();
+
+      // Pliegues frontales cruzados del papel
+      ctx.beginPath();
+      ctx.moveTo(knotX - topHalfW * 0.85 + sway * 0.4, topY + 26);
+      ctx.quadraticCurveTo(knotX - 10, knotY - 12, knotX + 6, knotY + 4);
+      ctx.lineTo(knotX - botHalfW, bottomY);
+      ctx.closePath();
+      ctx.fillStyle = 'rgba(145, 180, 255, 0.09)';
+      ctx.fill();
+
+      ctx.beginPath();
+      ctx.moveTo(knotX + topHalfW * 0.85 + sway * 0.4, topY + 26);
+      ctx.quadraticCurveTo(knotX + 10, knotY - 12, knotX - 6, knotY + 4);
+      ctx.lineTo(knotX + botHalfW, bottomY);
+      ctx.closePath();
+      ctx.fillStyle = 'rgba(120, 155, 240, 0.11)';
+      ctx.fill();
+
+      // Cinta / Lazo de seda en el punto de unión
+      ctx.strokeStyle = 'rgba(180, 205, 255, 0.75)';
+      ctx.lineWidth = 3.2;
+      ctx.lineCap = 'round';
+
+      // Caídas de la cinta
+      ctx.beginPath();
+      ctx.moveTo(knotX - 4, knotY + 2);
+      ctx.quadraticCurveTo(knotX - 18 + sway * 0.6, knotY + 32, knotX - 24 + sway * 0.9, knotY + 56);
+      ctx.stroke();
+
+      ctx.beginPath();
+      ctx.moveTo(knotX + 4, knotY + 2);
+      ctx.quadraticCurveTo(knotX + 16 + sway * 0.6, knotY + 34, knotX + 20 + sway * 0.9, knotY + 58);
+      ctx.stroke();
+
+      // Lazadas del moño
+      ctx.fillStyle = 'rgba(155, 185, 255, 0.35)';
+      ctx.beginPath();
+      ctx.ellipse(knotX - 13, knotY - 2, 12, 6, -0.35, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.stroke();
+
+      ctx.beginPath();
+      ctx.ellipse(knotX + 13, knotY - 2, 12, 6, 0.35, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.stroke();
+
+      // Nudo central
+      ctx.beginPath();
+      ctx.arc(knotX, knotY, 5, 0, Math.PI * 2);
+      ctx.fillStyle = '#dbeafe';
+      ctx.fill();
+
+      // Etiqueta colgante "Para Luu"
+      const tagAngle = 0.14 + Math.sin(time * 1.4) * 0.035;
+      ctx.save();
+      ctx.translate(knotX + 8, knotY + 4);
+      ctx.rotate(tagAngle);
+
+      // Hilo de la etiqueta
+      ctx.beginPath();
+      ctx.moveTo(0, 0);
+      ctx.lineTo(14, 18);
+      ctx.strokeStyle = 'rgba(200, 220, 255, 0.55)';
+      ctx.lineWidth = 1;
+      ctx.stroke();
+
+      // Tarjetita
+      ctx.translate(14, 18);
+      ctx.fillStyle = 'rgba(18, 28, 58, 0.85)';
+      ctx.strokeStyle = 'rgba(175, 205, 255, 0.45)';
+      ctx.lineWidth = 1;
+      ctx.beginPath();
+      ctx.roundRect(-4, 0, 74, 24, 6);
+      ctx.fill();
+      ctx.stroke();
+
+      ctx.fillStyle = '#e2edff';
+      ctx.font = 'italic 12px Georgia, serif';
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.fillText('Para Luu', 33, 12.5);
+      ctx.restore();
+
+      ctx.restore();
+    }
+
+    // Dibuja y actualiza partículas ambientales y chispas táctiles
+    function updateAndDrawParticles() {
+      ctx.save();
+      ctx.globalCompositeOperation = 'lighter';
+
+      // Luciérnagas ambientales
+      for (const f of fireflies) {
+        f.x += f.vx + Math.sin(time * 0.8 + f.phase) * 0.25;
+        f.y += f.vy;
+
+        if (f.y < -10) {
+          f.y = height + 10;
+          f.x = Math.random() * width;
+        }
+        if (f.x < -10) f.x = width + 10;
+        if (f.x > width + 10) f.x = -10;
+
+        const glow = 0.35 + 0.65 * Math.sin(time * 2.2 + f.phase);
+        const grad = ctx.createRadialGradient(f.x, f.y, 0, f.x, f.y, f.r * 4.5);
+        grad.addColorStop(0, `hsla(${f.hue}, 95%, 80%, ${glow})`);
+        grad.addColorStop(1, `hsla(${f.hue}, 95%, 60%, 0)`);
+        ctx.fillStyle = grad;
+        ctx.beginPath();
+        ctx.arc(f.x, f.y, f.r * 4.5, 0, Math.PI * 2);
+        ctx.fill();
+      }
+
+      // Chispas interactivas al tocar
+      for (let i = touchSparks.length - 1; i >= 0; i--) {
+        const p = touchSparks[i];
+        p.x += p.vx;
+        p.y += p.vy;
+        p.vy += 0.02;
+        p.life -= 0.022;
+
+        if (p.life <= 0) {
+          touchSparks.splice(i, 1);
+          continue;
+        }
+
+        ctx.beginPath();
+        ctx.arc(p.x, p.y, p.r * p.life, 0, Math.PI * 2);
+        ctx.fillStyle = `rgba(195, 225, 255, ${p.life})`;
+        ctx.fill();
+      }
+
+      ctx.restore();
+    }
+
+    function spawnSparks(x, y, count = 14) {
+      for (let i = 0; i < count; i++) {
+        const angle = (Math.PI * 2 * i) / count + Math.random() * 0.4;
+        const speed = Math.random() * 2.2 + 0.8;
+        touchSparks.push({
+          x,
+          y,
+          vx: Math.cos(angle) * speed,
+          vy: Math.sin(angle) * speed - 0.8,
+          r: Math.random() * 2.6 + 1.2,
+          life: 1.0
+        });
+      }
+    }
+
+    // Bucle principal de animación a 60fps
+    function animate() {
+      time += 0.016;
+      if (bloomProgress < 1) {
+        bloomProgress = Math.min(1, bloomProgress + 0.014);
+      }
+      // Easing suave para el florecimiento inicial
+      const easeBloom = 1 - Math.pow(1 - bloomProgress, 3);
+
+      drawBackground();
+
+      const knotX = width * 0.5;
+      const knotY = height * 0.68;
+      const windSway = Math.sin(time * 1.15) * 9;
+
+      // Renderizar cada tulipán activo
+      tulipsData.forEach((tulip) => {
+        const localSway = windSway + Math.sin(time * 1.6 + tulip.phase) * 3.5;
+        const len = Math.min(height * tulip.stemLength, 270) * easeBloom;
+        const totalAngle = tulip.angle + localSway * 0.0045;
+
+        const headX = knotX + Math.sin(totalAngle) * len;
+        const headY = knotY - Math.cos(totalAngle) * len;
+
+        // Guardar coordenadas actuales en pantalla para detectar toques con precisión
+        tulip.screenX = headX;
+        tulip.screenY = headY - 18;
+
+        // Tallo inferior (debajo del nudo)
+        ctx.save();
+        ctx.beginPath();
+        ctx.moveTo(knotX, knotY);
+        ctx.quadraticCurveTo(
+          knotX - Math.sin(totalAngle) * 20,
+          knotY + 35,
+          knotX - Math.sin(totalAngle) * 34,
+          knotY + 72
+        );
+        ctx.strokeStyle = '#0d3b47';
+        ctx.lineWidth = 3.2;
+        ctx.lineCap = 'round';
+        ctx.stroke();
+
+        // Tallo principal (desde el nudo hasta la flor)
+        const ctrlX = knotX + Math.sin(totalAngle) * (len * 0.45) - localSway * 0.35;
+        const ctrlY = knotY - Math.cos(totalAngle) * (len * 0.5);
+
+        const stemGrad = ctx.createLinearGradient(knotX, knotY, headX, headY);
+        stemGrad.addColorStop(0, '#0c3542');
+        stemGrad.addColorStop(0.6, '#165b6e');
+        stemGrad.addColorStop(1, '#26859c');
+
+        ctx.beginPath();
+        ctx.moveTo(knotX, knotY);
+        ctx.quadraticCurveTo(ctrlX, ctrlY, headX, headY);
+        ctx.strokeStyle = stemGrad;
+        ctx.lineWidth = 3.8;
+        ctx.lineCap = 'round';
+        ctx.stroke();
+        ctx.restore();
+
+        // Hojas envolventes del tulipán
+        const leafProgress = Math.max(0, (easeBloom - 0.15) / 0.85);
+        if (leafProgress > 0) {
+          drawLeaf(
+            knotX - 2,
+            knotY - 10,
+            knotX - 46 * leafProgress + localSway * 0.7,
+            knotY - len * 0.58,
+            knotX - 38 + localSway * 0.4,
+            knotY - len * 0.25,
+            14,
+            0.9
+          );
+          drawLeaf(
+            knotX + 2,
+            knotY - 18,
+            knotX + 44 * leafProgress + localSway * 0.7,
+            knotY - len * 0.52,
+            knotX + 36 + localSway * 0.4,
+            knotY - len * 0.22,
+            13,
+            0.85
+          );
+        }
+
+        // Cabeza del tulipán
+        const pulse = 0.5 + 0.5 * Math.sin(time * 2.6 + tulip.phase);
+        drawTulipHead(
+          headX,
+          headY,
+          totalAngle * 1.15,
+          tulip.scale,
+          tulip.palette,
+          easeBloom,
+          pulse
+        );
+      });
+
+      // Papel de ramo, lazo y etiqueta "Para Luu"
+      drawBouquetWrap(knotX, knotY, windSway);
+
+      // Luciérnagas y destellos
+      updateAndDrawParticles();
+
+      requestAnimationFrame(animate);
+    }
+
+    // Interacción táctil y clic
+    function handlePointerDown(clientX, clientY) {
+      if (overlay.classList.contains('active')) return;
+
+      spawnSparks(clientX, clientY, 10);
+
+      // Buscar si tocó cerca de algún tulipán (radio generoso para dedo en móvil)
+      let closestTulip = null;
+      let minDist = 58;
+
+      for (const tulip of tulipsData) {
+        const dx = clientX - tulip.screenX;
+        const dy = clientY - tulip.screenY;
+        const dist = Math.hypot(dx, dy);
+        if (dist < minDist) {
+          minDist = dist;
+          closestTulip = tulip;
+        }
+      }
+
+      if (closestTulip) {
+        spawnSparks(closestTulip.screenX, closestTulip.screenY, 22);
+        cardDate.textContent = closestTulip.date;
+        cardText.textContent = `"${closestTulip.message}"`;
+        overlay.classList.add('active');
+        if (hint) hint.style.display = 'none';
+      }
+    }
+
+    canvas.addEventListener('pointerdown', (e) => {
+      handlePointerDown(e.clientX, e.clientY);
+    });
+
+    closeBtn.addEventListener('click', () => {
+      overlay.classList.remove('active');
+    });
+
+    overlay.addEventListener('click', (e) => {
+      if (e.target === overlay) {
+        overlay.classList.remove('active');
+      }
+    });
+
+    animate();
+  </script>
+</body>
+</html>
