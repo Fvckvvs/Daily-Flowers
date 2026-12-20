@@ -1,0 +1,1192 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Para Luu ✨</title>
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22><text y=%22.9em%22 font-size=%2290%22>🌙</text></svg>" />
+  <style>
+    * {
+      margin: 0;
+      padding: 0;
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+      user-select: none;
+    }
+
+    html, body {
+      width: 100vw;
+      height: 100vh;
+      overflow: hidden;
+      background: #050814;
+      font-family: 'Georgia', 'Times New Roman', serif;
+      touch-action: none;
+    }
+
+    canvas {
+      display: block;
+      width: 100vw;
+      height: 100vh;
+    }
+
+    /* Indicador sutil inferior */
+    #hint {
+      position: fixed;
+      bottom: 24px;
+      left: 50%;
+      transform: translateX(-50%);
+      color: rgba(205, 220, 255, 0.58);
+      font-size: 13px;
+      letter-spacing: 1.5px;
+      text-transform: uppercase;
+      pointer-events: none;
+      text-align: center;
+      width: 90%;
+      animation: pulseHint 3.5s ease-in-out infinite;
+      text-shadow: 0 0 12px rgba(145, 130, 255, 0.45);
+      font-family: system-ui, -apple-system, sans-serif;
+    }
+
+    @keyframes pulseHint {
+      0%, 100% { opacity: 0.35; transform: translateX(-50%) translateY(0px); }
+      50% { opacity: 0.85; transform: translateX(-50%) translateY(-3px); }
+    }
+
+    /* Tarjeta flotante Glassmorphism para el mensaje */
+    #message-overlay {
+      position: fixed;
+      inset: 0;
+      background: rgba(3, 6, 18, 0.55);
+      backdrop-filter: blur(6px);
+      -webkit-backdrop-filter: blur(6px);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 24px;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.45s cubic-bezier(0.22, 1, 0.36, 1);
+      z-index: 20;
+    }
+
+    #message-overlay.active {
+      opacity: 1;
+      pointer-events: auto;
+    }
+
+    #message-card {
+      position: relative;
+      max-width: 340px;
+      width: 100%;
+      background: linear-gradient(145deg, rgba(22, 28, 62, 0.82), rgba(13, 15, 36, 0.9));
+      border: 1px solid rgba(175, 185, 255, 0.3);
+      border-radius: 22px;
+      padding: 30px 26px 26px;
+      box-shadow:
+        0 20px 50px rgba(0, 0, 0, 0.65),
+        inset 0 0 24px rgba(150, 155, 255, 0.14);
+      text-align: center;
+      transform: translateY(18px) scale(0.95);
+      transition: transform 0.45s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    #message-overlay.active #message-card {
+      transform: translateY(0) scale(1);
+    }
+
+    .card-badge {
+      display: inline-block;
+      font-family: system-ui, -apple-system, sans-serif;
+      font-size: 11px;
+      letter-spacing: 2px;
+      text-transform: uppercase;
+      color: #b8c7ff;
+      background: rgba(135, 150, 255, 0.15);
+      border: 1px solid rgba(165, 175, 255, 0.28);
+      padding: 4px 14px;
+      border-radius: 999px;
+      margin-bottom: 16px;
+    }
+
+    .card-divider {
+      width: 40px;
+      height: 1px;
+      background: linear-gradient(90deg, transparent, rgba(190, 200, 255, 0.65), transparent);
+      margin: 0 auto 18px;
+    }
+
+    #card-text {
+      color: #f0f4ff;
+      font-size: 18px;
+      line-height: 1.6;
+      font-style: italic;
+      font-weight: 400;
+      text-shadow: 0 2px 10px rgba(0, 0, 0, 0.4);
+      margin-bottom: 22px;
+    }
+
+    .card-footer {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      position: relative;
+    }
+
+    #close-btn {
+      background: rgba(155, 175, 255, 0.16);
+      border: 1px solid rgba(175, 195, 255, 0.32);
+      color: #dce8ff;
+      font-family: system-ui, -apple-system, sans-serif;
+      font-size: 12px;
+      letter-spacing: 1.2px;
+      text-transform: uppercase;
+      padding: 8px 22px;
+      border-radius: 999px;
+      cursor: pointer;
+      transition: all 0.25s ease;
+    }
+
+    #close-btn:active {
+      transform: scale(0.95);
+      background: rgba(155, 175, 255, 0.32);
+    }
+
+    #card-counter {
+      position: absolute;
+      right: 2px;
+      font-family: system-ui, -apple-system, sans-serif;
+      font-size: 11px;
+      letter-spacing: 1px;
+      color: rgba(185, 200, 255, 0.45);
+    }
+  </style>
+</head>
+<body>
+  <canvas id="scene"></canvas>
+  <div id="hint">Toca los tulipanes ✨</div>
+
+  <div id="message-overlay">
+    <div id="message-card">
+      <div class="card-badge" id="card-date">Día 8</div>
+      <div class="card-divider"></div>
+      <p id="card-text">"No hace falta un cielo lleno de estrellas cuando tu sonrisa ya ilumina todo."</p>
+      <div class="card-footer">
+        <button id="close-btn">Cerrar</button>
+        <span id="card-counter">8 / 12</span>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const canvas = document.getElementById('scene');
+    const ctx = canvas.getContext('2d');
+    const overlay = document.getElementById('message-overlay');
+    const cardDate = document.getElementById('card-date');
+    const cardText = document.getElementById('card-text');
+    const cardCounter = document.getElementById('card-counter');
+    const closeBtn = document.getElementById('close-btn');
+    const hint = document.getElementById('hint');
+
+    let width = 0;
+    let height = 0;
+    let dpr = 1;
+    let time = 0;
+    let bloomProgress = 0;
+
+    // DATOS DE LOS TULIPANES (8 tulipanes en abanico simétrico con paleta fría unificada)
+    const tulipsData = [
+      {
+        day: 1,
+        date: "Día 1",
+        message: "Dicen que las cosas bonitas toman tiempo en florecer.",
+        angle: -0.39,
+        stemLength: 0.26,
+        scale: 0.86,
+        palette: {
+          base: '#172554',
+          deep: '#1e3a8a',
+          core: '#4f7df3',      // Azul zafiro suave
+          mid: '#93b4ff',       // Azul cielo sereno
+          tip: '#e6eeff',       // Borde blanco-azulado
+          inner: '#fef08a',
+          glow: 'rgba(110, 150, 255, 0.40)',
+          spark: '195, 220, 255'
+        },
+        phase: 0,
+        isOpened: false,
+        openProgress: 0
+      },
+      {
+        day: 2,
+        date: "Día 2",
+        message: "Me pareció que este color iba muy bien contigo.",
+        angle: 0.39,
+        stemLength: 0.26,
+        scale: 0.86,
+        palette: {
+          base: '#231c54',
+          deep: '#3b2f8a',
+          core: '#7c74e6',      // Lavanda-índigo suave
+          mid: '#b0a9ff',       // Lila perlado claro
+          tip: '#f0eeff',       // Borde blanco-lila
+          inner: '#fef08a',
+          glow: 'rgba(155, 145, 255, 0.42)',
+          spark: '220, 215, 255'
+        },
+        phase: 0.9,
+        isOpened: false,
+        openProgress: 0
+      },
+      {
+        day: 3,
+        date: "Día 3",
+        message: "Hoy te veías muy linda. No te vi, pero lo sé.",
+        angle: -0.27,
+        stemLength: 0.30,
+        scale: 0.90,
+        palette: {
+          base: '#222b63',
+          deep: '#3f4fa3',
+          core: '#8ea2f5',      // Azul perla suave
+          mid: '#cfd9ff',       // Blanco perlado azulado
+          tip: '#ffffff',       // Destello cristalino puro
+          inner: '#fef08a',
+          glow: 'rgba(205, 218, 255, 0.44)',
+          spark: '235, 242, 255'
+        },
+        phase: 1.8,
+        isOpened: false,
+        openProgress: 0
+      },
+      {
+        day: 4,
+        date: "Día 4",
+        message: "La magia de conectar y la suerte de coincidir.",
+        angle: 0.27,
+        stemLength: 0.30,
+        scale: 0.90,
+        palette: {
+          base: '#192c5e',
+          deep: '#2b4fa3',
+          core: '#5c91f2',      // Azul celeste armonioso
+          mid: '#a1c6ff',       // Azul hielo suave
+          tip: '#edf4ff',       // Borde blanco-celeste
+          inner: '#fef08a',
+          glow: 'rgba(135, 180, 255, 0.46)',
+          spark: '205, 228, 255'
+        },
+        phase: 2.7,
+        isOpened: false,
+        openProgress: 0
+      },
+      {
+        day: 5,
+        date: "Día 5",
+        message: "Qué cosa más bonita es verte, mientras me ves, viéndote a ti.",
+        angle: -0.15,
+        stemLength: 0.34,
+        scale: 0.94,
+        palette: {
+          base: '#1e1b52',
+          deep: '#353196',
+          core: '#6b6ef0',      // Índigo estelar luminoso
+          mid: '#a8acff',       // Perla índigo suave
+          tip: '#eff0ff',       // Borde blanco azulado
+          inner: '#fef08a',
+          glow: 'rgba(150, 155, 255, 0.48)',
+          spark: '215, 218, 255'
+        },
+        phase: 3.6,
+        isOpened: false,
+        openProgress: 0
+      },
+      {
+        day: 6,
+        date: "Día 6",
+        message: "Me miras, sonríes y mi corazón te abraza un poco más.",
+        angle: 0.15,
+        stemLength: 0.34,
+        scale: 0.94,
+        palette: {
+          base: '#1c2a5e',
+          deep: '#2d52ab',
+          core: '#5e9cff',      // Azul celestial suave
+          mid: '#bfd8ff',       // Celeste perlado brillante
+          tip: '#f8fbff',       // Borde blanco nieve
+          inner: '#fef08a',
+          glow: 'rgba(145, 195, 255, 0.50)',
+          spark: '210, 232, 255'
+        },
+        phase: 4.5,
+        isOpened: false,
+        openProgress: 0
+      },
+      {
+        day: 7,
+        date: "Día 7",
+        message: "Si pudiera elegir un lugar favorito, sería justo donde estés tú.",
+        angle: -0.055,
+        stemLength: 0.385,
+        scale: 0.98,
+        palette: {
+          base: '#201e59',
+          deep: '#3b37a6',
+          core: '#7a7cf7',      // Periwinkle / Zafiro-lavanda
+          mid: '#c4c7ff',       // Brillo perlado lunar
+          tip: '#ffffff',       // Borde luz de luna puro
+          inner: '#fef08a',
+          glow: 'rgba(168, 172, 255, 0.54)',
+          spark: '220, 224, 255'
+        },
+        phase: 5.4,
+        isOpened: false,
+        openProgress: 0
+      },
+      {
+        day: 8,
+        date: "Día 8",
+        message: "No hace falta un cielo lleno de estrellas cuando tu sonrisa ya ilumina todo.",
+        angle: 0.055,
+        stemLength: 0.415,
+        scale: 1.07,
+        palette: {
+          base: '#1b275c',
+          deep: '#314ba3',
+          core: '#6e9cf7',      // Azul zafiro-celeste protagonista
+          mid: '#d4e2ff',       // Blanco perla glacial
+          tip: '#ffffff',       // Destello estelar puro
+          inner: '#fef08a',
+          glow: 'rgba(182, 206, 255, 0.88)',
+          spark: '226, 236, 255'
+        },
+        phase: 6.3,
+        isOpened: false,
+        openProgress: 0
+      }
+    ];
+
+    // Partículas ambientales y efectos de etapa
+    const stars = [];
+    const fireflies = [];
+    const stardust = [];
+    const touchSparks = [];
+    const floatingPetals = [];
+    const shootingStars = [];
+    let nextShootingStarTime = 2.5;
+    let isPointerDown = false;
+    let lastTrailTime = 0;
+
+    function initEnvironment() {
+      stars.length = 0;
+      for (let i = 0; i < 110; i++) {
+        stars.push({
+          x: Math.random(),
+          y: Math.random() * 0.78,
+          r: Math.random() * 1.45 + 0.3,
+          alpha: Math.random() * 0.7 + 0.2,
+          twinkleSpeed: Math.random() * 0.02 + 0.008,
+          phase: Math.random() * Math.PI * 2
+        });
+      }
+
+      fireflies.length = 0;
+      for (let i = 0; i < 36; i++) {
+        const rand = Math.random();
+        fireflies.push({
+          x: Math.random() * width,
+          y: Math.random() * height,
+          vx: (Math.random() - 0.5) * 0.32,
+          vy: -Math.random() * 0.32 - 0.1,
+          r: Math.random() * 2.1 + 1.0,
+          hue: rand > 0.66 ? 215 : (rand > 0.33 ? 235 : 255),
+          phase: Math.random() * Math.PI * 2
+        });
+      }
+
+      stardust.length = 0;
+      for (let i = 0; i < 36; i++) {
+        stardust.push(createStardustParticle(true));
+      }
+    }
+
+    function createStardustParticle(randomY = false) {
+      const spreadX = Math.min(width * 0.43, 200);
+      return {
+        x: width * 0.5 + (Math.random() - 0.5) * spreadX * 2,
+        y: randomY ? height * (0.18 + Math.random() * 0.57) : height * (0.55 + Math.random() * 0.18),
+        vy: -(Math.random() * 0.45 + 0.22),
+        vx: (Math.random() - 0.5) * 0.18,
+        r: Math.random() * 1.5 + 0.6,
+        alpha: Math.random() * 0.65 + 0.25,
+        hue: Math.random() > 0.5 ? 215 : 245,
+        phase: Math.random() * Math.PI * 2
+      };
+    }
+
+    function spawnShootingStar() {
+      const startX = width * (0.15 + Math.random() * 0.7);
+      const startY = height * (0.06 + Math.random() * 0.22);
+      const angle = (Math.random() > 0.5 ? 0.42 : Math.PI - 0.42) + (Math.random() - 0.5) * 0.18;
+      const speed = 7 + Math.random() * 3.5;
+      shootingStars.push({
+        x: startX,
+        y: startY,
+        vx: Math.cos(angle) * speed,
+        vy: Math.sin(angle) * speed,
+        length: 65 + Math.random() * 45,
+        life: 1.0
+      });
+    }
+
+    function spawnFloatingPetals(x, y, rgbColor) {
+      for (let i = 0; i < 10; i++) {
+        floatingPetals.push({
+          x: x + (Math.random() - 0.5) * 26,
+          y: y + (Math.random() - 0.5) * 18,
+          vx: (Math.random() - 0.5) * 0.9,
+          vy: -(Math.random() * 0.9 + 0.45),
+          size: Math.random() * 4 + 3,
+          rot: Math.random() * Math.PI * 2,
+          vRot: (Math.random() - 0.5) * 0.06,
+          swayPhase: Math.random() * Math.PI * 2,
+          life: 1.0,
+          color: rgbColor
+        });
+      }
+    }
+
+    function resize() {
+      dpr = Math.min(window.devicePixelRatio || 1, 2);
+      width = window.innerWidth;
+      height = window.innerHeight;
+      canvas.width = width * dpr;
+      canvas.height = height * dpr;
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      if (fireflies.length === 0) initEnvironment();
+    }
+
+    window.addEventListener('resize', resize);
+    resize();
+
+    // Etapa visual (Días 7-9): Aurora / nebulosa suave en tonos zafiro y lavanda
+    function drawAurora() {
+      ctx.save();
+      ctx.globalCompositeOperation = 'lighter';
+
+      const drift1 = Math.sin(time * 0.35) * width * 0.06;
+      const drift2 = Math.cos(time * 0.28) * height * 0.03;
+
+      const g1 = ctx.createRadialGradient(
+        width * 0.34 + drift1, height * 0.34 + drift2, 10,
+        width * 0.34 + drift1, height * 0.34 + drift2, Math.min(width, height) * 0.52
+      );
+      g1.addColorStop(0, 'rgba(92, 145, 255, 0.14)');
+      g1.addColorStop(0.5, 'rgba(72, 115, 235, 0.05)');
+      g1.addColorStop(1, 'rgba(0, 0, 0, 0)');
+      ctx.fillStyle = g1;
+      ctx.fillRect(0, 0, width, height);
+
+      const g2 = ctx.createRadialGradient(
+        width * 0.66 - drift1 * 0.9, height * 0.38 - drift2, 10,
+        width * 0.66 - drift1 * 0.9, height * 0.38 - drift2, Math.min(width, height) * 0.50
+      );
+      g2.addColorStop(0, 'rgba(138, 125, 255, 0.13)');
+      g2.addColorStop(0.5, 'rgba(105, 98, 225, 0.05)');
+      g2.addColorStop(1, 'rgba(0, 0, 0, 0)');
+      ctx.fillStyle = g2;
+      ctx.fillRect(0, 0, width, height);
+
+      ctx.beginPath();
+      const auroraY = height * 0.24;
+      ctx.moveTo(0, auroraY);
+      for (let x = 0; x <= width; x += 24) {
+        const wave = Math.sin(x * 0.0055 + time * 0.45) * 28 + Math.cos(x * 0.009 - time * 0.3) * 14;
+        ctx.lineTo(x, auroraY + wave);
+      }
+      ctx.lineTo(width, auroraY + 120);
+      ctx.lineTo(0, auroraY + 120);
+      ctx.closePath();
+
+      const bandGrad = ctx.createLinearGradient(0, auroraY - 40, 0, auroraY + 115);
+      bandGrad.addColorStop(0, 'rgba(110, 140, 255, 0)');
+      bandGrad.addColorStop(0.42, 'rgba(120, 150, 255, 0.065)');
+      bandGrad.addColorStop(0.72, 'rgba(155, 140, 255, 0.04)');
+      bandGrad.addColorStop(1, 'rgba(120, 140, 255, 0)');
+      ctx.fillStyle = bandGrad;
+      ctx.fill();
+
+      ctx.restore();
+    }
+
+    function drawBackground() {
+      const bgGrad = ctx.createRadialGradient(
+        width * 0.5, height * 0.42, 10,
+        width * 0.5, height * 0.5, Math.max(width, height) * 0.85
+      );
+      bgGrad.addColorStop(0, '#131b47');
+      bgGrad.addColorStop(0.45, '#080c24');
+      bgGrad.addColorStop(1, '#03050d');
+      ctx.fillStyle = bgGrad;
+      ctx.fillRect(0, 0, width, height);
+
+      drawAurora();
+
+      const moonHalo = ctx.createRadialGradient(
+        width * 0.5, height * 0.43, 5,
+        width * 0.5, height * 0.43, Math.min(width, height) * 0.46
+      );
+      moonHalo.addColorStop(0, 'rgba(130, 165, 255, 0.16)');
+      moonHalo.addColorStop(0.5, 'rgba(115, 120, 245, 0.07)');
+      moonHalo.addColorStop(1, 'rgba(5, 8, 20, 0)');
+      ctx.fillStyle = moonHalo;
+      ctx.fillRect(0, 0, width, height);
+
+      for (const s of stars) {
+        const twinkle = 0.5 + 0.5 * Math.sin(time * s.twinkleSpeed * 60 + s.phase);
+        ctx.beginPath();
+        ctx.arc(s.x * width, s.y * height, s.r, 0, Math.PI * 2);
+        ctx.fillStyle = `rgba(220, 232, 255, ${s.alpha * twinkle})`;
+        ctx.fill();
+      }
+
+      if (time >= nextShootingStarTime) {
+        spawnShootingStar();
+        nextShootingStarTime = time + 4.5 + Math.random() * 4.5;
+      }
+
+      ctx.save();
+      ctx.globalCompositeOperation = 'lighter';
+      for (let i = shootingStars.length - 1; i >= 0; i--) {
+        const st = shootingStars[i];
+        st.x += st.vx;
+        st.y += st.vy;
+        st.life -= 0.024;
+
+        if (st.life <= 0) {
+          shootingStars.splice(i, 1);
+          continue;
+        }
+
+        const speed = Math.hypot(st.vx, st.vy);
+        const tailX = st.x - (st.vx / speed) * st.length * st.life;
+        const tailY = st.y - (st.vy / speed) * st.length * st.life;
+
+        const grad = ctx.createLinearGradient(st.x, st.y, tailX, tailY);
+        grad.addColorStop(0, `rgba(235, 248, 255, ${st.life * 0.9})`);
+        grad.addColorStop(0.4, `rgba(175, 205, 255, ${st.life * 0.4})`);
+        grad.addColorStop(1, 'rgba(175, 205, 255, 0)');
+
+        ctx.strokeStyle = grad;
+        ctx.lineWidth = 1.8;
+        ctx.lineCap = 'round';
+        ctx.beginPath();
+        ctx.moveTo(st.x, st.y);
+        ctx.lineTo(tailX, tailY);
+        ctx.stroke();
+
+        ctx.beginPath();
+        ctx.arc(st.x, st.y, 1.8, 0, Math.PI * 2);
+        ctx.fillStyle = `rgba(255, 255, 255, ${st.life})`;
+        ctx.fill();
+      }
+      ctx.restore();
+    }
+
+    function drawLeaf(baseX, baseY, tipX, tipY, ctrlX, ctrlY, widthLeaf, alpha) {
+      ctx.save();
+      ctx.globalAlpha = alpha;
+      const grad = ctx.createLinearGradient(baseX, baseY, tipX, tipY);
+      grad.addColorStop(0, '#09242e');
+      grad.addColorStop(0.6, '#114b5f');
+      grad.addColorStop(1, '#1e788c');
+
+      ctx.beginPath();
+      ctx.moveTo(baseX, baseY);
+      ctx.quadraticCurveTo(ctrlX - widthLeaf, ctrlY, tipX, tipY);
+      ctx.quadraticCurveTo(ctrlX + widthLeaf * 0.4, ctrlY + 10, baseX, baseY);
+      ctx.fillStyle = grad;
+      ctx.fill();
+
+      ctx.strokeStyle = 'rgba(130, 220, 240, 0.2)';
+      ctx.lineWidth = 1;
+      ctx.stroke();
+      ctx.restore();
+    }
+
+    function drawTulipHead(x, y, angle, scale, palette, bloom, pulse, isNewest, openAmt) {
+      ctx.save();
+      ctx.translate(x, y);
+      ctx.rotate(angle);
+      ctx.scale(scale * bloom, scale * bloom);
+
+      ctx.save();
+      ctx.globalCompositeOperation = 'lighter';
+      const auraRadius = (isNewest ? 62 + pulse * 12 : 42 + pulse * 6) + openAmt * 14;
+      const aura = ctx.createRadialGradient(0, -20, 2, 0, -20, auraRadius);
+      aura.addColorStop(0, palette.glow);
+      aura.addColorStop(0.55, isNewest || openAmt > 0.2 ? 'rgba(185, 210, 255, 0.26)' : 'rgba(110, 145, 255, 0.1)');
+      aura.addColorStop(1, 'rgba(0, 0, 0, 0)');
+      ctx.fillStyle = aura;
+      ctx.beginPath();
+      ctx.arc(0, -20, auraRadius + 8, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.restore();
+
+      const h = 46;
+      const w = 24;
+      const spread = openAmt * 0.34;
+
+      for (const side of [-1, 1]) {
+        ctx.save();
+        ctx.rotate(side * (0.08 + spread * 0.75));
+        const backSideGrad = ctx.createLinearGradient(0, 2, side * w * 0.6, -h);
+        backSideGrad.addColorStop(0, palette.deep);
+        backSideGrad.addColorStop(0.65, palette.core);
+        backSideGrad.addColorStop(1, palette.tip);
+
+        ctx.beginPath();
+        ctx.moveTo(0, 3);
+        ctx.bezierCurveTo(
+          side * w * 1.15, -h * 0.18,
+          side * w * 1.1, -h * 0.78,
+          side * w * 0.48, -h * 0.96
+        );
+        ctx.bezierCurveTo(
+          side * w * 0.15, -h * 0.72,
+          0, -h * 0.3,
+          0, 3
+        );
+        ctx.fillStyle = backSideGrad;
+        ctx.fill();
+        ctx.restore();
+      }
+
+      const backCenterGrad = ctx.createLinearGradient(0, 4, 0, -h - 4);
+      backCenterGrad.addColorStop(0, palette.core);
+      backCenterGrad.addColorStop(0.65, palette.mid);
+      backCenterGrad.addColorStop(1, palette.tip);
+
+      ctx.beginPath();
+      ctx.moveTo(0, 4);
+      ctx.bezierCurveTo(-w * 0.95, -h * 0.25, -w * 0.75, -h * 0.85, 0, -h - 3);
+      ctx.bezierCurveTo(w * 0.75, -h * 0.85, w * 0.95, -h * 0.25, 0, 4);
+      ctx.fillStyle = backCenterGrad;
+      ctx.fill();
+
+      if (openAmt > 0.02) {
+        ctx.save();
+        ctx.globalCompositeOperation = 'lighter';
+        const coreGlow = ctx.createRadialGradient(0, -h * 0.56, 1, 0, -h * 0.56, 18 * openAmt + 4);
+        coreGlow.addColorStop(0, `rgba(255, 250, 215, ${0.95 * openAmt})`);
+        coreGlow.addColorStop(0.45, `rgba(253, 224, 71, ${0.55 * openAmt})`);
+        coreGlow.addColorStop(1, 'rgba(255, 255, 255, 0)');
+        ctx.fillStyle = coreGlow;
+        ctx.beginPath();
+        ctx.arc(0, -h * 0.56, 22 * openAmt + 4, 0, Math.PI * 2);
+        ctx.fill();
+
+        ctx.strokeStyle = `rgba(254, 240, 138, ${0.85 * openAmt})`;
+        ctx.lineWidth = 1.4;
+        ctx.lineCap = 'round';
+        for (let s = -1; s <= 1; s++) {
+          ctx.beginPath();
+          ctx.moveTo(0, -h * 0.35);
+          ctx.quadraticCurveTo(s * 4 * openAmt, -h * 0.55, s * 6 * openAmt, -h * 0.68);
+          ctx.stroke();
+
+          ctx.beginPath();
+          ctx.arc(s * 6 * openAmt, -h * 0.69, 1.5 * openAmt, 0, Math.PI * 2);
+          ctx.fillStyle = '#fef9c3';
+          ctx.fill();
+        }
+        ctx.restore();
+      }
+
+      ctx.save();
+      ctx.rotate(-spread);
+      const leftGrad = ctx.createLinearGradient(-w * 1.2, 2, 2, -h);
+      leftGrad.addColorStop(0, palette.base);
+      leftGrad.addColorStop(0.45, palette.core);
+      leftGrad.addColorStop(0.88, palette.mid);
+      leftGrad.addColorStop(1, palette.tip);
+
+      ctx.beginPath();
+      ctx.moveTo(-1, 5);
+      ctx.bezierCurveTo(-w * 1.48, 2, -w * 1.38, -h * 0.72, -w * 0.42, -h * 0.96);
+      ctx.bezierCurveTo(-w * 0.05, -h * 0.68, 2, -h * 0.25, -1, 5);
+      ctx.fillStyle = leftGrad;
+      ctx.fill();
+      ctx.strokeStyle = 'rgba(240, 238, 255, 0.45)';
+      ctx.lineWidth = 1.0;
+      ctx.stroke();
+      ctx.restore();
+
+      ctx.save();
+      ctx.rotate(spread);
+      const rightGrad = ctx.createLinearGradient(w * 1.2, 2, -2, -h);
+      rightGrad.addColorStop(0, palette.base);
+      rightGrad.addColorStop(0.45, palette.core);
+      rightGrad.addColorStop(0.88, palette.mid);
+      rightGrad.addColorStop(1, palette.tip);
+
+      ctx.beginPath();
+      ctx.moveTo(1, 5);
+      ctx.bezierCurveTo(w * 1.48, 2, w * 1.38, -h * 0.72, w * 0.42, -h * 0.96);
+      ctx.bezierCurveTo(w * 0.05, -h * 0.68, -2, -h * 0.25, 1, 5);
+      ctx.fillStyle = rightGrad;
+      ctx.fill();
+      ctx.strokeStyle = 'rgba(240, 238, 255, 0.45)';
+      ctx.lineWidth = 1.0;
+      ctx.stroke();
+      ctx.restore();
+
+      const frontTopY = -h * (0.91 - openAmt * 0.16);
+      const frontWidth = w * (1.02 + openAmt * 0.14);
+      const frontGrad = ctx.createLinearGradient(0, 6, 0, frontTopY);
+      frontGrad.addColorStop(0, palette.base);
+      frontGrad.addColorStop(0.42, palette.core);
+      frontGrad.addColorStop(0.85, palette.mid);
+      frontGrad.addColorStop(1, '#ffffff');
+
+      ctx.beginPath();
+      ctx.moveTo(0, 6);
+      ctx.bezierCurveTo(-frontWidth * 1.15, 2, -frontWidth * 0.92, -h * 0.68, 0, frontTopY);
+      ctx.bezierCurveTo(frontWidth * 0.92, -h * 0.68, frontWidth * 1.15, 2, 0, 6);
+      ctx.fillStyle = frontGrad;
+      ctx.fill();
+      ctx.strokeStyle = 'rgba(245, 242, 255, 0.55)';
+      ctx.lineWidth = 1.05;
+      ctx.stroke();
+
+      ctx.beginPath();
+      ctx.ellipse(0, 5.5, 5.5, 2.6, 0, 0, Math.PI * 2);
+      ctx.fillStyle = '#1d6f82';
+      ctx.fill();
+
+      ctx.save();
+      ctx.globalCompositeOperation = 'lighter';
+      const dewAlpha = isNewest ? (0.55 + 0.45 * pulse) : (0.32 + 0.32 * pulse);
+      const dewRadius = isNewest ? (2.5 + pulse * 1.4) : (1.8 + pulse * 0.8);
+      ctx.beginPath();
+      ctx.arc(0, -h * 0.46 + openAmt * 4, dewRadius, 0, Math.PI * 2);
+      ctx.fillStyle = `rgba(235, 248, 255, ${dewAlpha})`;
+      ctx.fill();
+
+      if (isNewest && bloom > 0.7) {
+        for (let i = 0; i < 2; i++) {
+          const orbitAngle = time * (1.8 + i * 0.5) + i * Math.PI;
+          const ox = Math.cos(orbitAngle) * 32;
+          const oy = -22 + Math.sin(orbitAngle * 1.3) * 14;
+          const orbGrad = ctx.createRadialGradient(ox, oy, 0, ox, oy, 7);
+          orbGrad.addColorStop(0, 'rgba(255, 250, 240, 0.95)');
+          orbGrad.addColorStop(0.4, 'rgba(212, 226, 255, 0.5)');
+          orbGrad.addColorStop(1, 'rgba(212, 226, 255, 0)');
+          ctx.fillStyle = orbGrad;
+          ctx.beginPath();
+          ctx.arc(ox, oy, 7, 0, Math.PI * 2);
+          ctx.fill();
+        }
+      }
+      ctx.restore();
+
+      ctx.restore();
+    }
+
+    function drawBouquetWrap(knotX, knotY, sway) {
+      ctx.save();
+
+      const topY = knotY - Math.min(height * 0.16, 115);
+      const bottomY = knotY + Math.min(height * 0.13, 95);
+      const topHalfW = Math.min(width * 0.30, 136);
+      const botHalfW = 22;
+
+      const wrapGrad = ctx.createLinearGradient(knotX, topY, knotX, bottomY);
+      wrapGrad.addColorStop(0, 'rgba(140, 155, 245, 0.06)');
+      wrapGrad.addColorStop(0.55, 'rgba(105, 125, 220, 0.14)');
+      wrapGrad.addColorStop(1, 'rgba(75, 90, 180, 0.22)');
+
+      ctx.beginPath();
+      ctx.moveTo(knotX - topHalfW + sway * 0.5, topY);
+      ctx.lineTo(knotX, topY - 18 + sway * 0.4);
+      ctx.lineTo(knotX + topHalfW + sway * 0.5, topY);
+      ctx.lineTo(knotX + botHalfW, bottomY);
+      ctx.lineTo(knotX - botHalfW, bottomY);
+      ctx.closePath();
+      ctx.fillStyle = wrapGrad;
+      ctx.fill();
+      ctx.strokeStyle = 'rgba(185, 200, 255, 0.22)';
+      ctx.lineWidth = 1;
+      ctx.stroke();
+
+      ctx.beginPath();
+      ctx.moveTo(knotX - topHalfW * 0.85 + sway * 0.4, topY + 26);
+      ctx.quadraticCurveTo(knotX - 10, knotY - 12, knotX + 6, knotY + 4);
+      ctx.lineTo(knotX - botHalfW, bottomY);
+      ctx.closePath();
+      ctx.fillStyle = 'rgba(155, 175, 255, 0.09)';
+      ctx.fill();
+
+      ctx.beginPath();
+      ctx.moveTo(knotX + topHalfW * 0.85 + sway * 0.4, topY + 26);
+      ctx.quadraticCurveTo(knotX + 10, knotY - 12, knotX - 6, knotY + 4);
+      ctx.lineTo(knotX + botHalfW, bottomY);
+      ctx.closePath();
+      ctx.fillStyle = 'rgba(130, 150, 240, 0.11)';
+      ctx.fill();
+
+      ctx.strokeStyle = 'rgba(190, 205, 255, 0.78)';
+      ctx.lineWidth = 3.2;
+      ctx.lineCap = 'round';
+
+      ctx.beginPath();
+      ctx.moveTo(knotX - 4, knotY + 2);
+      ctx.quadraticCurveTo(knotX - 18 + sway * 0.6, knotY + 32, knotX - 24 + sway * 0.9, knotY + 56);
+      ctx.stroke();
+
+      ctx.beginPath();
+      ctx.moveTo(knotX + 4, knotY + 2);
+      ctx.quadraticCurveTo(knotX + 16 + sway * 0.6, knotY + 34, knotX + 20 + sway * 0.9, knotY + 58);
+      ctx.stroke();
+
+      ctx.fillStyle = 'rgba(165, 180, 255, 0.35)';
+      ctx.beginPath();
+      ctx.ellipse(knotX - 13, knotY - 2, 12, 6, -0.35, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.stroke();
+
+      ctx.beginPath();
+      ctx.ellipse(knotX + 13, knotY - 2, 12, 6, 0.35, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.stroke();
+
+      ctx.beginPath();
+      ctx.arc(knotX, knotY, 5, 0, Math.PI * 2);
+      ctx.fillStyle = '#e6ecff';
+      ctx.fill();
+
+      const tagAngle = 0.14 + Math.sin(time * 1.4) * 0.035;
+      ctx.save();
+      ctx.translate(knotX + 8, knotY + 4);
+      ctx.rotate(tagAngle);
+
+      ctx.beginPath();
+      ctx.moveTo(0, 0);
+      ctx.lineTo(14, 18);
+      ctx.strokeStyle = 'rgba(205, 220, 255, 0.55)';
+      ctx.lineWidth = 1;
+      ctx.stroke();
+
+      ctx.translate(14, 18);
+      ctx.fillStyle = 'rgba(18, 26, 58, 0.86)';
+      ctx.strokeStyle = 'rgba(185, 200, 255, 0.45)';
+      ctx.lineWidth = 1;
+      ctx.beginPath();
+      ctx.roundRect(-4, 0, 74, 24, 6);
+      ctx.fill();
+      ctx.stroke();
+
+      ctx.fillStyle = '#e6eeff';
+      ctx.font = 'italic 12px Georgia, serif';
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.fillText('Para Luu', 33, 12.5);
+      ctx.restore();
+
+      ctx.restore();
+    }
+
+    function updateAndDrawParticles() {
+      ctx.save();
+      ctx.globalCompositeOperation = 'lighter';
+
+      for (let i = 0; i < stardust.length; i++) {
+        const d = stardust[i];
+        d.x += d.vx + Math.sin(time * 1.3 + d.phase) * 0.2;
+        d.y += d.vy;
+
+        if (d.y < height * 0.14) {
+          stardust[i] = createStardustParticle(false);
+          continue;
+        }
+
+        const fade = Math.sin(((height * 0.72 - d.y) / (height * 0.58)) * Math.PI);
+        const alpha = Math.max(0, d.alpha * fade);
+
+        ctx.beginPath();
+        ctx.arc(d.x, d.y, d.r, 0, Math.PI * 2);
+        ctx.fillStyle = `hsla(${d.hue}, 95%, 82%, ${alpha})`;
+        ctx.fill();
+      }
+
+      for (const f of fireflies) {
+        f.x += f.vx + Math.sin(time * 0.8 + f.phase) * 0.25;
+        f.y += f.vy;
+
+        if (f.y < -10) {
+          f.y = height + 10;
+          f.x = Math.random() * width;
+        }
+        if (f.x < -10) f.x = width + 10;
+        if (f.x > width + 10) f.x = -10;
+
+        const glow = 0.35 + 0.65 * Math.sin(time * 2.2 + f.phase);
+        const grad = ctx.createRadialGradient(f.x, f.y, 0, f.x, f.y, f.r * 4.5);
+        grad.addColorStop(0, `hsla(${f.hue}, 95%, 80%, ${glow})`);
+        grad.addColorStop(1, `hsla(${f.hue}, 95%, 60%, 0)`);
+        ctx.fillStyle = grad;
+        ctx.beginPath();
+        ctx.arc(f.x, f.y, f.r * 4.5, 0, Math.PI * 2);
+        ctx.fill();
+      }
+
+      for (let i = floatingPetals.length - 1; i >= 0; i--) {
+        const pt = floatingPetals[i];
+        pt.x += pt.vx + Math.sin(time * 2.2 + pt.swayPhase) * 0.45;
+        pt.y += pt.vy;
+        pt.rot += pt.vRot;
+        pt.life -= 0.012;
+
+        if (pt.life <= 0) {
+          floatingPetals.splice(i, 1);
+          continue;
+        }
+
+        ctx.save();
+        ctx.translate(pt.x, pt.y);
+        ctx.rotate(pt.rot);
+        ctx.beginPath();
+        ctx.ellipse(0, 0, pt.size, pt.size * 0.45, 0, 0, Math.PI * 2);
+        ctx.fillStyle = `rgba(${pt.color}, ${pt.life * 0.75})`;
+        ctx.fill();
+        ctx.restore();
+      }
+
+      for (let i = touchSparks.length - 1; i >= 0; i--) {
+        const p = touchSparks[i];
+        p.x += p.vx;
+        p.y += p.vy;
+        p.vy += 0.015;
+        p.life -= p.decay;
+
+        if (p.life <= 0) {
+          touchSparks.splice(i, 1);
+          continue;
+        }
+
+        ctx.beginPath();
+        ctx.arc(p.x, p.y, p.r * p.life, 0, Math.PI * 2);
+        ctx.fillStyle = `rgba(${p.color}, ${p.life})`;
+        ctx.fill();
+      }
+
+      ctx.restore();
+    }
+
+    function spawnSparks(x, y, count = 14, color = '210, 226, 255', isTrail = false) {
+      for (let i = 0; i < count; i++) {
+        const angle = (Math.PI * 2 * i) / count + Math.random() * 0.5;
+        const speed = isTrail ? (Math.random() * 0.9 + 0.2) : (Math.random() * 2.3 + 0.8);
+        touchSparks.push({
+          x,
+          y,
+          vx: Math.cos(angle) * speed,
+          vy: Math.sin(angle) * speed - (isTrail ? 0.3 : 0.8),
+          r: isTrail ? (Math.random() * 2.0 + 0.9) : (Math.random() * 2.6 + 1.2),
+          life: 1.0,
+          decay: isTrail ? 0.032 : 0.022,
+          color
+        });
+      }
+    }
+
+    function animate() {
+      time += 0.016;
+      if (bloomProgress < 1) {
+        bloomProgress = Math.min(1, bloomProgress + 0.014);
+      }
+      const easeBloom = 1 - Math.pow(1 - bloomProgress, 3);
+
+      drawBackground();
+
+      const knotX = width * 0.5;
+      const knotY = height * 0.68;
+      const windSway = Math.sin(time * 1.15) * 9;
+
+      const leafProgress = Math.max(0, (easeBloom - 0.12) / 0.88);
+      if (leafProgress > 0) {
+        drawLeaf(
+          knotX - 3,
+          knotY - 12,
+          knotX - 88 * leafProgress + windSway * 0.75,
+          knotY - Math.min(height * 0.19, 155),
+          knotX - 62 + windSway * 0.4,
+          knotY - Math.min(height * 0.09, 75),
+          14,
+          0.88
+        );
+        drawLeaf(
+          knotX + 3,
+          knotY - 16,
+          knotX + 90 * leafProgress + windSway * 0.75,
+          knotY - Math.min(height * 0.20, 162),
+          knotX + 62 + windSway * 0.4,
+          knotY - Math.min(height * 0.09, 75),
+          14,
+          0.88
+        );
+        drawLeaf(
+          knotX - 20,
+          knotY - 22,
+          knotX - 54 * leafProgress + windSway * 0.55,
+          knotY - Math.min(height * 0.16, 130),
+          knotX - 45 + windSway * 0.3,
+          knotY - Math.min(height * 0.08, 65),
+          11,
+          0.75
+        );
+        drawLeaf(
+          knotX + 20,
+          knotY - 22,
+          knotX + 54 * leafProgress + windSway * 0.55,
+          knotY - Math.min(height * 0.16, 130),
+          knotX + 45 + windSway * 0.3,
+          knotY - Math.min(height * 0.08, 65),
+          11,
+          0.75
+        );
+      }
+
+      tulipsData.forEach((tulip, index) => {
+        const targetOpen = tulip.isOpened ? 1 : 0;
+        tulip.openProgress += (targetOpen - tulip.openProgress) * 0.085;
+
+        const isNewest = index === tulipsData.length - 1;
+        const localSway = windSway + Math.sin(time * 1.6 + tulip.phase) * 3.5;
+        const len = Math.min(height * tulip.stemLength, 310) * easeBloom;
+        const totalAngle = tulip.angle + localSway * 0.0045;
+
+        const headX = knotX + Math.sin(totalAngle) * len;
+        const headY = knotY - Math.cos(totalAngle) * len;
+
+        tulip.screenX = headX;
+        tulip.screenY = headY - 20;
+
+        ctx.save();
+        ctx.beginPath();
+        ctx.moveTo(knotX, knotY);
+        ctx.quadraticCurveTo(
+          knotX - Math.sin(totalAngle) * 22,
+          knotY + 35,
+          knotX - Math.sin(totalAngle) * 38,
+          knotY + 72
+        );
+        ctx.strokeStyle = '#0d3b47';
+        ctx.lineWidth = 3.2;
+        ctx.lineCap = 'round';
+        ctx.stroke();
+
+        const ctrlX = knotX + Math.sin(totalAngle) * (len * 0.46) - localSway * 0.35;
+        const ctrlY = knotY - Math.cos(totalAngle) * (len * 0.5);
+
+        const stemGrad = ctx.createLinearGradient(knotX, knotY, headX, headY);
+        stemGrad.addColorStop(0, '#0c3542');
+        stemGrad.addColorStop(0.6, '#165b6e');
+        stemGrad.addColorStop(1, '#26859c');
+
+        ctx.beginPath();
+        ctx.moveTo(knotX, knotY);
+        ctx.quadraticCurveTo(ctrlX, ctrlY, headX, headY);
+        ctx.strokeStyle = stemGrad;
+        ctx.lineWidth = 3.8;
+        ctx.lineCap = 'round';
+        ctx.stroke();
+        ctx.restore();
+
+        const pulse = 0.5 + 0.5 * Math.sin(time * 2.7 + tulip.phase);
+        drawTulipHead(
+          headX,
+          headY,
+          totalAngle * 1.15,
+          tulip.scale,
+          tulip.palette,
+          easeBloom,
+          pulse,
+          isNewest,
+          tulip.openProgress
+        );
+      });
+
+      drawBouquetWrap(knotX, knotY, windSway);
+      updateAndDrawParticles();
+
+      requestAnimationFrame(animate);
+    }
+
+    function handlePointerDown(clientX, clientY) {
+      isPointerDown = true;
+      if (overlay.classList.contains('active')) return;
+
+      spawnSparks(clientX, clientY, 10);
+
+      let closestTulip = null;
+      let minDist = 42;
+
+      for (const tulip of tulipsData) {
+        const dx = clientX - tulip.screenX;
+        const dy = clientY - tulip.screenY;
+        const dist = Math.hypot(dx, dy);
+        if (dist < minDist) {
+          minDist = dist;
+          closestTulip = tulip;
+        }
+      }
+
+      if (closestTulip) {
+        if (!closestTulip.isOpened) {
+          spawnFloatingPetals(closestTulip.screenX, closestTulip.screenY, closestTulip.palette.spark);
+        }
+        closestTulip.isOpened = true;
+        spawnSparks(closestTulip.screenX, closestTulip.screenY, 26, closestTulip.palette.spark);
+        cardDate.textContent = closestTulip.date;
+        cardText.textContent = `"${closestTulip.message}"`;
+        cardCounter.textContent = `${closestTulip.day} / 12`;
+        overlay.classList.add('active');
+        if (hint) hint.style.display = 'none';
+      }
+    }
+
+    function handlePointerMove(clientX, clientY) {
+      if (!isPointerDown || overlay.classList.contains('active')) return;
+      const now = performance.now();
+      if (now - lastTrailTime > 32) {
+        lastTrailTime = now;
+        spawnSparks(clientX, clientY, 2, '215, 222, 255', true);
+      }
+    }
+
+    canvas.addEventListener('pointerdown', (e) => {
+      handlePointerDown(e.clientX, e.clientY);
+    });
+
+    canvas.addEventListener('pointermove', (e) => {
+      handlePointerMove(e.clientX, e.clientY);
+    });
+
+    window.addEventListener('pointerup', () => {
+      isPointerDown = false;
+    });
+
+    closeBtn.addEventListener('click', () => {
+      overlay.classList.remove('active');
+    });
+
+    overlay.addEventListener('click', (e) => {
+      if (e.target === overlay) {
+        overlay.classList.remove('active');
+      }
+    });
+
+    animate();
+  </script>
+</body>
+</html>
